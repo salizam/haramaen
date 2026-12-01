@@ -604,7 +604,7 @@ try{var _r=/access_token=|[?&]code=|error=/.test(location.hash+location.search);
   .mya-acts{display:flex;gap:7px}
   .mya-b{flex:1;border:none;border-radius:9px;padding:9px 4px;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px}
   .mya-b.boost{background:linear-gradient(135deg,var(--gold),#b3186e);color:#fff}
-  .mya-b.edit{background:#efe9fb;color:var(--green-d)}
+  .mya-b.edit{background:#efe9fb;color:var(--green-d)}.mya-b.del{background:#fbe4e6;color:#b5484a}
   .mya-b.ic{flex:none;width:40px}
   .mya-panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:12px}
   .mya-panel h3{font-size:13px;margin:0 0 12px;color:var(--green-d)}
@@ -5395,9 +5395,9 @@ function myAdCard(type,r){
   const ids=String(r.id);
   let acts;
   if(st==='off'||st==='past'){
-    acts='<div class="mya-acts"><button class="mya-b boost" style="flex:2" onclick="boostAd(\''+type+'\',\''+ids+'\')">🚀 Boost Semula (aktif 90 hari)</button><button class="mya-b edit ic" onclick="openAdEdit(\''+type+'\',\''+ids+'\')">✏️</button><button class="mya-b edit ic" onclick="openAdStats(\''+type+'\',\''+ids+'\')">📈</button></div>';
+    acts='<div class="mya-acts"><button class="mya-b boost" style="flex:2" onclick="boostAd(\''+type+'\',\''+ids+'\')">🚀 Boost Semula (aktif 90 hari)</button><button class="mya-b edit ic" onclick="openAdEdit(\''+type+'\',\''+ids+'\')">✏️</button><button class="mya-b edit ic" onclick="openAdStats(\''+type+'\',\''+ids+'\')">📈</button><button class="mya-b del ic" onclick="delMyAd(\''+type+'\',\''+ids+'\',this)">🗑️</button></div>';
   } else {
-    acts='<div class="mya-acts"><button class="mya-b boost" onclick="boostAd(\''+type+'\',\''+ids+'\')">🚀 Boost</button><button class="mya-b edit" onclick="openAdEdit(\''+type+'\',\''+ids+'\')">✏️ Edit</button><button class="mya-b edit" onclick="openAdStats(\''+type+'\',\''+ids+'\')">📈 Statistik</button></div>';
+    acts='<div class="mya-acts"><button class="mya-b boost" onclick="boostAd(\''+type+'\',\''+ids+'\')">🚀 Boost</button><button class="mya-b edit" onclick="openAdEdit(\''+type+'\',\''+ids+'\')">✏️ Edit</button><button class="mya-b edit" onclick="openAdStats(\''+type+'\',\''+ids+'\')">📈 Statistik</button><button class="mya-b del" onclick="delMyAd(\''+type+'\',\''+ids+'\',this)">🗑️ Padam</button></div>';
   }
   const offNote=(st==='off')?'<div class="mya-offnote">🔒 Tidak dipapar kepada umum. Boost untuk aktifkan 90 hari lagi.</div>':'';
   return '<div class="mya-ad '+st+'"><div class="mya-top">'+posterHtml+'<div class="mya-info">'+
@@ -5516,6 +5516,19 @@ function openCourseEdit(type,row){
   const t=document.getElementById('cfTitle'); if(t) t.textContent=(cfMode==='mutawwif'?'Edit Kursus Mutawwif':'Edit Kursus Umrah');
   const sv=document.getElementById('cfSave'); if(sv) sv.textContent='Simpan';
   showExtend('cfExtendBox',type,row.id,row);
+}
+async function delMyAd(type,id,btn){
+  const uid=state.user&&state.user.id; if(!uid) return;
+  if(btn && btn.getAttribute('data-armed')!=='1'){ btn.setAttribute('data-armed','1'); btn.dataset.olbl=btn.textContent; btn.textContent='Pasti? Padam'; setTimeout(function(){ if(btn&&btn.getAttribute('data-armed')==='1'){ btn.removeAttribute('data-armed'); btn.textContent=btn.dataset.olbl||'🗑️ Padam'; } },3500); return; }
+  if(btn){ btn.disabled=true; btn.textContent='Memadam…'; }
+  try{
+    const {data,error}=await sb.from(type).delete().eq('id',id).eq('user_id',uid).select('id');
+    if(error) throw error;
+    if(!data||!data.length) throw new Error('noperm');
+    toast('Iklan dipadam. 🗑️');
+    try{ await loadData(); }catch(e){}
+    if(document.getElementById('myAdsBox')) renderMyAds(); else go('myads');
+  }catch(e){ toast(e&&e.message==='noperm'?'Tiada kebenaran memadam iklan ini.':'Gagal padam — cuba lagi.'); if(btn){ btn.disabled=false; btn.textContent=(btn.dataset.olbl||'🗑️ Padam'); btn.removeAttribute('data-armed'); } }
 }
 async function deleteAd(type,id,btn){
   if(!isAdmin()) return;
